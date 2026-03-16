@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Job Task Calendar</title>
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    background:#f0f2f5;
+    margin:0;
+    padding:20px;
+}
+
+h1{
+    text-align:center;
+}
+
+.calendar{
+    max-width:1000px;
+    margin:auto;
+}
+
+.header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:20px;
+}
+
+button{
+    padding:8px 14px;
+    border:none;
+    background:#007bff;
+    color:white;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:8px;
+}
+
+.day{
+    background:white;
+    min-height:120px;
+    padding:6px;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+.day:hover{
+    background:#eef4ff;
+}
+
+.date{
+    font-weight:bold;
+    margin-bottom:4px;
+}
+
+.task{
+    font-size:12px;
+    padding:3px 4px;
+    border-radius:4px;
+    margin-top:3px;
+    color:white;
+    display:flex;
+    justify-content:space-between;
+}
+
+.pending{background:#dc3545;}
+.progress{background:#ffc107;color:black;}
+.done{background:#28a745;}
+
+.task span{
+    cursor:pointer;
+    margin-left:5px;
+}
+
+.modal{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,0.5);
+    display:none;
+    justify-content:center;
+    align-items:center;
+}
+
+.modal-content{
+    background:white;
+    padding:20px;
+    border-radius:6px;
+    width:300px;
+}
+
+input,select{
+    width:100%;
+    padding:6px;
+    margin-bottom:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>📅 Job Task Calendar</h1>
+
+<div class="calendar">
+
+<div class="header">
+<button onclick="changeMonth(-1)">⬅ Prev</button>
+<h2 id="monthYear"></h2>
+<button onclick="changeMonth(1)">Next ➡</button>
+</div>
+
+<div class="grid" id="calendar"></div>
+
+</div>
+
+
+<div class="modal" id="taskModal">
+
+<div class="modal-content">
+
+<h3>Add Task</h3>
+
+<input type="text" id="taskName" placeholder="Task name">
+
+<select id="taskStatus">
+<option value="pending">Pending</option>
+<option value="progress">In Progress</option>
+<option value="done">Done</option>
+</select>
+
+<button onclick="saveTask()">Save</button>
+<button onclick="closeModal()">Cancel</button>
+
+</div>
+</div>
+
+
+<script>
+
+let currentDate=new Date();
+let selectedDate=null;
+
+function renderCalendar(){
+
+const calendar=document.getElementById("calendar");
+calendar.innerHTML="";
+
+let year=currentDate.getFullYear();
+let month=currentDate.getMonth();
+
+document.getElementById("monthYear").innerText=
+currentDate.toLocaleString('default',{month:'long'})+" "+year;
+
+let firstDay=new Date(year,month,1).getDay();
+let daysInMonth=new Date(year,month+1,0).getDate();
+
+for(let i=0;i<firstDay;i++){
+calendar.innerHTML+="<div></div>";
+}
+
+for(let day=1;day<=daysInMonth;day++){
+
+let dateKey=year+"-"+month+"-"+day;
+
+let tasks=JSON.parse(localStorage.getItem(dateKey))||[];
+
+let dayDiv=document.createElement("div");
+dayDiv.className="day";
+
+let html=`<div class="date">${day}</div>`;
+
+tasks.forEach((task,index)=>{
+
+html+=`
+<div class="task ${task.status}">
+${task.name}
+<span onclick="deleteTask('${dateKey}',${index})">❌</span>
+</div>
+`;
+
+});
+
+dayDiv.innerHTML=html;
+
+dayDiv.onclick=function(){
+selectedDate=dateKey;
+openModal();
+};
+
+calendar.appendChild(dayDiv);
+
+}
+
+}
+
+function openModal(){
+document.getElementById("taskModal").style.display="flex";
+}
+
+function closeModal(){
+document.getElementById("taskModal").style.display="none";
+document.getElementById("taskName").value="";
+}
+
+function saveTask(){
+
+let name=document.getElementById("taskName").value;
+let status=document.getElementById("taskStatus").value;
+
+if(!name)return;
+
+let tasks=JSON.parse(localStorage.getItem(selectedDate))||[];
+
+tasks.push({name,status});
+
+localStorage.setItem(selectedDate,JSON.stringify(tasks));
+
+closeModal();
+renderCalendar();
+
+}
+
+function deleteTask(dateKey,index){
+
+event.stopPropagation();
+
+let tasks=JSON.parse(localStorage.getItem(dateKey))||[];
+
+tasks.splice(index,1);
+
+localStorage.setItem(dateKey,JSON.stringify(tasks));
+
+renderCalendar();
+
+}
+
+function changeMonth(step){
+currentDate.setMonth(currentDate.getMonth()+step);
+renderCalendar();
+}
+
+renderCalendar();
+
+</script>
+
+</body>
+</html>
